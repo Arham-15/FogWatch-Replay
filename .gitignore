@@ -5,3 +5,5 @@ __pycache__/
 .env.*
 .aws/
 .ipynb_checkpoints/
+outputs/
+data/*.mp4
