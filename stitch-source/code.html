@@ -156,6 +156,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- Compact Cinematic Hero -->
     <section id="overview" class="relative rounded-lg overflow-hidden border border-border-subtle bg-graphite min-h-[280px] md:min-h-[340px] flex items-center">
       <img src="images/image_1.png" alt="Fog-covered multi-lane highway at dawn" class="absolute inset-0 w-full h-full object-cover object-center">
+      <video id="hero-video" class="absolute inset-0 w-full h-full object-cover object-center hidden" autoplay muted loop playsinline preload="none" poster="images/image_1.png" aria-hidden="true">
+        <source data-src="../video-assets/FogWatch_Web_1080p.webm" type="video/webm">
+        <source data-src="../video-assets/FogWatch_Web_1080p.mp4" type="video/mp4">
+      </video>
       <div class="absolute inset-0 bg-gradient-to-r from-obsidian via-obsidian/85 to-obsidian/35"></div>
 
       <div class="relative z-10 w-full px-gutter-lg py-gutter-xl md:px-gutter-xl max-w-2xl flex flex-col items-start gap-gutter-md">
@@ -411,6 +415,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       const els = {
         awsDot: document.getElementById('aws-status-dot'),
         awsText: document.getElementById('aws-status-text'),
+        heroVideo: document.getElementById('hero-video'),
         heroAnalyzeBtn: document.getElementById('hero-analyze-btn'),
         dropzone: document.getElementById('dropzone'),
         fileInput: document.getElementById('video-file-input'),
@@ -447,6 +452,34 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         awsUploadStatus: document.getElementById('aws-upload-status'),
         downloadReportBtn: document.getElementById('download-report-btn')
       };
+
+      const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      function configureHeroVideo() {
+        const sources = els.heroVideo.querySelectorAll('source');
+        if (motionPreference.matches) {
+          els.heroVideo.pause();
+          sources.forEach((source) => source.removeAttribute('src'));
+          els.heroVideo.load();
+          els.heroVideo.classList.add('hidden');
+          return;
+        }
+
+        els.heroVideo.classList.remove('hidden');
+        sources.forEach((source) => {
+          source.src = source.dataset.src;
+        });
+        els.heroVideo.load();
+        els.heroVideo.play().catch(() => {
+          els.heroVideo.classList.add('hidden');
+        });
+      }
+
+      els.heroVideo.addEventListener('error', () => {
+        els.heroVideo.classList.add('hidden');
+      });
+      motionPreference.addEventListener('change', configureHeroVideo);
+      configureHeroVideo();
 
       const CATEGORY_CLASSES = {
         LOW: 'bg-status-low-surface text-on-status-low-surface',
