@@ -5,11 +5,14 @@ import sys
 
 from pathlib import Path
 from collections import deque
+
 from src.fog import estimate_fog, classify_edge_density
 from src.enhancement import enhance_frame
+from src.vehicle_tracker import VehicleTracker
 
 
 def process_video(input_path, output_path):
+
     cap = cv2.VideoCapture(str(input_path))
 
     if not cap.isOpened():
@@ -28,7 +31,6 @@ def process_video(input_path, output_path):
         parents=True, exist_ok=True
     )
 
-    # Double the width for side-by-side replay
     writer = cv2.VideoWriter(
         str(output_path),
         cv2.VideoWriter_fourcc(*"mp4v"),
@@ -38,15 +40,16 @@ def process_video(input_path, output_path):
 
     if not writer.isOpened():
         cap.release()
-        writer.release()
         raise ValueError("Unable to create output video")
 
     densities = []
     recent = deque(maxlen=5)
     count = 0
 
+    tracker = VehicleTracker()
+
     colors = {
-        "LOW": (0, 220, 100),
+        "LOW": (0, 220, 0),
         "MODERATE": (0, 200, 255),
         "HIGH": (0, 0, 255),
         "UNCERTAIN": (180, 180, 180)
@@ -54,12 +57,13 @@ def process_video(input_path, output_path):
 
     try:
         while True:
+
             success, frame = cap.read()
 
             if not success:
                 break
 
-            # Detect fog using original footage
+            # Fog estimation on original footage
             if count % 30 == 0:
                 result = estimate_fog(frame)
                 density = result["edge_density"]
@@ -74,12 +78,19 @@ def process_video(input_path, output_path):
             level = result["fog_level"]
             score = result["fog_score"]
 
-            # Enhance the original frame
+            # Video enhancement
             enhanced = enhance_frame(frame)
+
+            # Vehicle detection and tracking
+            annotated, vehicles = tracker.process_frame(
+                frame, enhanced
+            )
+
             original = frame.copy()
 
-            # Dark header on both videos
-            for image in (original, enhanced):
+            # Create header backgrounds
+            for image in (original, annotated):
+
                 overlay = image.copy()
 
                 cv2.rectangle(
@@ -96,7 +107,7 @@ def process_video(input_path, output_path):
                     0, image
                 )
 
-            # Original video heading
+            # Original footage information
             cv2.putText(
                 original,
                 "FOGWATCH | ORIGINAL",
@@ -105,7 +116,6 @@ def process_video(input_path, output_path):
                 0.8, (255, 255, 255), 2
             )
 
-            # Fog score
             cv2.putText(
                 original,
                 f"Detail loss: {score}/100",
@@ -114,7 +124,6 @@ def process_video(input_path, output_path):
                 0.7, colors[level], 2
             )
 
-            # Fog level
             cv2.putText(
                 original,
                 f"Fog level: {level}",
@@ -123,9 +132,9 @@ def process_video(input_path, output_path):
                 0.7, colors[level], 2
             )
 
-            # Enhanced video heading
+            # Enhanced footage information
             cv2.putText(
-                enhanced,
+                annotated,
                 "FOGWATCH | ENHANCED",
                 (20, 35),
                 cv2.FONT_HERSHEY_SIMPLEX,
@@ -133,27 +142,26 @@ def process_video(input_path, output_path):
             )
 
             cv2.putText(
-                enhanced,
-                "CLAHE Contrast Enhancement",
+                annotated,
+                f"Vehicles in frame: {vehicles}",
                 (20, 72),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.65, (255, 220, 0), 2
+                0.7, (0, 255, 0), 2
             )
 
             cv2.putText(
-                enhanced,
-                "Visual comparison only",
+                annotated,
+                f"Track IDs seen: {len(tracker.track_ids)}",
                 (20, 105),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.6, (200, 200, 200), 1
+                0.7, (255, 220, 0), 2
             )
 
-            # Combine both frames
+            # Combine original and enhanced footage
             combined = np.hstack(
-                (original, enhanced)
+                (original, annotated)
             )
 
-            # Centre divider
             cv2.line(
                 combined,
                 (width, 0),
@@ -175,12 +183,14 @@ def process_video(input_path, output_path):
     if not densities:
         raise ValueError("No video frames were processed")
 
-    # Generate summary for AWS reporting
+    # Generate combined analysis report
     summary = classify_edge_density(
         float(np.median(densities))
     )
 
     summary["frames_processed"] = count
+    summary["total_detections"] = tracker.total_detections
+    summary["unique_track_ids"] = len(tracker.track_ids)
     summary["output_video"] = str(output_path)
 
     return summary
