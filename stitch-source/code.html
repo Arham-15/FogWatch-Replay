@@ -1,0 +1,745 @@
+<!DOCTYPE html><html lang="en" class="dark scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FogWatch Replay — Intelligent Road Visibility Analysis</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'obsidian': '#0C0D10',
+        'on-obsidian': '#F5F5F7',
+        'graphite': '#16181D',
+        'on-graphite': '#F5F5F7',
+        'graphite-elevated': '#1C1F26',
+        'on-graphite-elevated': '#F5F5F7',
+        'primary-text': '#F5F5F7',
+        'secondary-text': '#9299A5',
+        'muted-text': '#727781',
+        'ice-blue': '#7CB8FF',
+        'on-ice-blue': '#001C37',
+        'primary': '#7CB8FF',
+        'on-primary': '#001C37',
+        'ice-blue-tint': '#14263C',
+        'border-subtle': '#2B3139',
+        'border-hover': '#414750',
+        'status-low': '#34D399',
+        'on-status-low': '#002114',
+        'status-low-surface': '#003825',
+        'on-status-low-surface': '#68FCBF',
+        'status-uncertain': '#9299A5',
+        'on-status-uncertain': '#151C25',
+        'status-uncertain-surface': '#2A313B',
+        'on-status-uncertain-surface': '#DCE3F0',
+        'status-moderate': '#FBBF24',
+        'on-status-moderate': '#261A00',
+        'status-moderate-surface': '#402D00',
+        'on-status-moderate-surface': '#FFDF9F',
+        'status-high': '#F87171',
+        'on-status-high': '#410006',
+        'status-high-surface': '#670211',
+        'on-status-high-surface': '#FFDAD8',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.03em', fontWeight: '600' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.025em', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.02em', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.01em', fontWeight: '500' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '-0.005em', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }],
+        'mono-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.02em', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-on-obsidian font-body antialiased min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Slim Top Navigation -->
+  <header class="sticky top-0 z-30 bg-obsidian/80 backdrop-blur-md border-b border-border-subtle">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg h-14 flex items-center justify-between gap-gutter-md">
+      <!-- Brand Wordmark -->
+      <a href="#overview" class="inline-flex items-center gap-gutter-sm text-primary-text hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="text-ice-blue shrink-0">
+          <path d="M4.5 19.5L10.2 5.5H13.8L19.5 19.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M12 19.5V14.5M12 11.5V9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+          <path d="M7.5 4.5C8.9 3.6 10.4 3.1 12 3.1C13.6 3.1 15.1 3.6 16.5 4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.65"></path>
+        </svg>
+        <span class="font-title text-title-md text-primary-text tracking-tight" data-design-text-token="title-md">FogWatch Replay</span>
+      </a>
+
+      <!-- Navigation Links + Discreet AWS Status -->
+      <nav aria-label="Primary" class="flex items-center gap-gutter-md md:gap-gutter-lg">
+        <a href="#overview" class="font-label text-label-md text-secondary-text hover:text-primary-text transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md">Overview</span>
+        </a>
+        <a href="#analysis" class="font-label text-label-md text-secondary-text hover:text-primary-text transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md">Analysis</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-7xl mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg md:py-gutter-xl flex flex-col gap-gutter-xl">
+
+    <!-- Compact Cinematic Hero -->
+    <section id="overview" class="relative rounded-lg overflow-hidden border border-border-subtle bg-graphite min-h-[280px] md:min-h-[340px] flex items-center">
+      <img src="images/image_1.png" alt="Fog-covered multi-lane highway at dawn" class="absolute inset-0 w-full h-full object-cover object-center">
+      <div class="absolute inset-0 bg-gradient-to-r from-obsidian via-obsidian/85 to-obsidian/35"></div>
+
+      <div class="relative z-10 w-full px-gutter-lg py-gutter-xl md:px-gutter-xl max-w-2xl flex flex-col items-start gap-gutter-md">
+        <!-- COMPONENT: typography-display -->
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-primary-text text-balance">See beyond the fog.</h1>
+
+        <!-- COMPONENT: typography-body -->
+        <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-secondary-text text-pretty max-w-prose">Intelligent road visibility analysis powered by computer vision.</p>
+
+        <div class="pt-gutter-xs flex flex-wrap items-center gap-gutter-md">
+          <!-- COMPONENT: button-primary -->
+          <button id="hero-analyze-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-ice-blue text-on-ice-blue hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-blue active:opacity-80 transition-opacity duration-state-change ease-state-change" fdprocessedid="ivzqp">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Analyze footage</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Video Upload Area -->
+    <section id="upload-workspace" aria-labelledby="upload-heading" class="flex flex-col gap-gutter-sm">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <h2 id="upload-heading" class="font-headline text-headline-md text-primary-text" data-design-text-token="headline-md">Road Footage Input</h2>
+
+        <!-- Prototype State Switcher for UI Evaluation -->
+        <div class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Upload state preview">
+          <span class="font-mono text-mono-sm text-secondary-text mr-gutter-xs" data-design-text-token="mono-sm">Status:</span>
+          <button type="button" data-state-btn="idle" class="state-pill px-gutter-sm py-gutter-xs rounded-sm font-mono text-mono-sm bg-graphite-elevated text-primary-text border border-border-hover" fdprocessedid="jk4b8">Ready</button>
+          <button type="button" data-state-btn="uploading" class="state-pill px-gutter-sm py-gutter-xs rounded-sm font-mono text-mono-sm bg-graphite text-secondary-text border border-border-subtle hover:text-primary-text" fdprocessedid="1lrvul">Uploading</button>
+          <button type="button" data-state-btn="processing" class="state-pill px-gutter-sm py-gutter-xs rounded-sm font-mono text-mono-sm bg-graphite text-secondary-text border border-border-subtle hover:text-primary-text" fdprocessedid="q1pev">Processing</button>
+          <button type="button" data-state-btn="success" class="state-pill px-gutter-sm py-gutter-xs rounded-sm font-mono text-mono-sm bg-graphite text-secondary-text border border-border-subtle hover:text-primary-text" fdprocessedid="ctsk7">Success</button>
+          <button type="button" data-state-btn="error" class="state-pill px-gutter-sm py-gutter-xs rounded-sm font-mono text-mono-sm bg-graphite text-secondary-text border border-border-subtle hover:text-primary-text" fdprocessedid="mfdiqu">Error</button>
+        </div>
+      </div>
+
+      <div id="dropzone" class="rounded-lg bg-graphite border border-dashed border-border-subtle hover:border-border-hover p-gutter-lg transition-colors duration-state-change ease-state-change flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-md">
+        <input id="video-file-input" type="file" accept="video/mp4,video/quicktime,video/webm" class="sr-only">
+
+        <div class="flex items-start md:items-center gap-gutter-md">
+          <div class="w-10 h-10 rounded bg-graphite-elevated border border-border-subtle flex items-center justify-center shrink-0">
+            <span id="upload-icon" class="material-symbols-outlined text-headline-md text-ice-blue" aria-hidden="true">video_file</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <p id="upload-title" class="font-title text-title-md text-primary-text" data-design-text-token="title-md">
+              Drop highway dashcam or traffic footage here
+            </p>
+            <p id="upload-subtitle" class="font-body text-body-sm text-secondary-text" data-design-text-token="body-sm">
+              Supports MP4, MOV, or WebM.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm w-full md:w-auto justify-end shrink-0">
+          <!-- COMPONENT: button-secondary -->
+          <button id="browse-video-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-graphite text-on-graphite border border-border-subtle hover:border-border-hover hover:bg-graphite-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-blue transition-colors duration-state-change ease-state-change" fdprocessedid="0xe0uc">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Browse Video</span>
+          </button>
+
+          <!-- COMPONENT: button-primary -->
+          <button id="analyze-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-ice-blue text-on-ice-blue hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-blue active:opacity-80 transition-opacity duration-state-change ease-state-change" fdprocessedid="p105jf">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Analyze</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Upload / Processing Feedback Strip -->
+      <div id="upload-feedback" class="rounded bg-graphite border border-border-subtle px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md" hidden>
+        <div class="flex items-center gap-gutter-sm">
+          <span id="feedback-badge" class="inline-block w-2 h-2 rounded-full bg-ice-blue"></span>
+          <span id="feedback-text" class="font-mono text-mono-sm text-primary-text" data-design-text-token="mono-sm">Uploading footage to FastAPI pipeline...</span>
+        </div>
+        <span id="feedback-meta" class="font-mono text-mono-sm text-secondary-text tabular-nums" data-design-text-token="mono-sm">42%</span>
+      </div>
+    </section>
+
+    <!-- Primary Analysis Workspace: Side-by-Side Video Comparison -->
+    <section id="analysis" aria-labelledby="workspace-heading" class="flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <h2 id="workspace-heading" class="font-headline text-headline-lg text-primary-text" data-design-text-token="headline-lg">Visibility Comparison</h2>
+          
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <label class="inline-flex items-center gap-gutter-xs font-label text-label-md text-secondary-text cursor-pointer select-none">
+            <input id="sync-playback-toggle" type="checkbox" checked class="rounded-sm bg-graphite border-border-subtle text-ice-blue focus:ring-ice-blue focus:ring-offset-obsidian">
+            <span data-design-text-token="label-md">Sync playback</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Two Stacked Players (Original Footage over Processed Replay) -->
+      <div class="grid grid-cols-1 gap-gutter-lg max-w-4xl mx-auto w-full">
+
+        <!-- Original Footage Player -->
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="rounded-lg bg-graphite text-on-graphite border border-border-subtle overflow-hidden flex flex-col">
+          <header class="px-gutter-md py-gutter-sm border-b border-border-subtle flex items-center justify-between gap-gutter-sm">
+            <h3 class="font-title text-title-md text-primary-text" data-design-text-token="title-md">Original Footage</h3>
+            <span class="font-mono text-mono-sm text-secondary-text" data-design-text-token="mono-sm">RAW INPUT</span>
+          </header>
+
+          <div id="original-stage" class="relative aspect-video bg-obsidian overflow-hidden">
+            <img id="original-poster" src="images/image_2.png" alt="Sample foggy highway dashcam input" class="w-full h-full object-cover object-center">
+            <video id="original-video" class="w-full h-full object-cover hidden" playsinline muted></video>
+            <div class="absolute bottom-gutter-sm left-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-obsidian/80 border border-border-subtle">
+              
+            </div>
+          </div>
+        </article>
+
+        <!-- Processed Replay Player -->
+        <!-- COMPONENT: card-elevated -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="rounded-lg bg-graphite text-on-graphite border border-border-subtle overflow-hidden flex flex-col">
+          <header class="px-gutter-md py-gutter-sm border-b border-border-subtle flex flex-wrap items-center justify-between gap-gutter-sm">
+            <h3 class="font-title text-title-md text-primary-text" data-design-text-token="title-md">Processed Replay</h3>
+            <span class="font-mono text-mono-sm text-ice-blue" data-design-text-token="mono-sm">ENHANCED · CV OVERLAY</span>
+          </header>
+
+          <div id="processed-stage" class="relative aspect-video bg-obsidian overflow-hidden">
+            <img id="processed-poster" src="images/image_3.png" alt="Processed highway replay with contrast enhancement and vehicle detection boxes" class="w-full h-full object-cover object-center">
+            <video id="processed-video" class="w-full h-full object-cover hidden" playsinline muted></video>
+            <div class="absolute bottom-gutter-sm left-gutter-sm px-gutter-sm py-gutter-xs rounded-sm bg-obsidian/80 border border-border-subtle">
+              
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Unified Playback Controls Bar -->
+      <div class="max-w-4xl mx-auto w-full rounded-lg bg-graphite border border-border-subtle px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <!-- COMPONENT: button-icon -->
+          <button id="play-pause-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Play or pause replay" class="inline-flex items-center justify-center p-gutter-sm rounded bg-graphite-elevated text-primary-text border border-border-subtle hover:border-border-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-blue transition-colors duration-state-change ease-state-change" fdprocessedid="5cu59">
+            <span id="play-pause-icon" class="material-symbols-outlined text-headline-md" aria-hidden="true">play_arrow</span>
+          </button>
+
+          <span id="playback-time" class="font-mono text-mono-md text-primary-text tabular-nums" data-design-text-token="mono-md">00:14 / 00:45</span>
+        </div>
+
+        <div class="flex-1 min-w-[180px] flex items-center">
+          <label for="timeline-scrubber" class="sr-only">Replay timeline</label>
+          <input id="timeline-scrubber" type="range" min="0" max="100" value="31" class="w-full h-1.5 bg-graphite-elevated rounded-full appearance-none cursor-pointer accent-ice-blue">
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <!-- COMPONENT: button-icon -->
+          <button id="fullscreen-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle fullscreen comparison" class="inline-flex items-center justify-center p-gutter-sm rounded bg-graphite text-secondary-text border border-border-subtle hover:text-primary-text hover:border-border-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-blue transition-colors duration-state-change ease-state-change" fdprocessedid="cfegz5">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">fullscreen</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Metrics Strip -->
+      <div class="rounded-lg bg-graphite border border-border-subtle grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border-subtle">
+        <!-- Fog Severity Score -->
+        <div class="p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-secondary-text" data-design-text-token="label-md">Fog severity score</span>
+          <div class="flex items-center gap-gutter-sm">
+            <span id="metric-severity-score" class="font-mono text-mono-lg text-primary-text tabular-nums" data-design-text-token="mono-lg">0.68</span>
+            <span class="font-mono text-mono-sm text-secondary-text" data-design-text-token="mono-sm">est. relative</span>
+          </div>
+        </div>
+
+        <!-- Fog Severity Category -->
+        <div class="p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-secondary-text" data-design-text-token="label-md">Fog severity category</span>
+          <div class="flex items-center">
+            <!-- COMPONENT: badge-status-moderate -->
+            <span id="metric-severity-badge" data-component-id="badge-status-moderate" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-status-moderate-surface text-on-status-moderate-surface border border-border-subtle">
+              <span id="metric-severity-category" class="font-mono text-mono-sm" data-design-text-token="mono-sm">MODERATE</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Edge Density -->
+        <div class="p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-secondary-text" data-design-text-token="label-md">Edge density</span>
+          <span id="metric-edge-density" class="font-mono text-mono-lg text-primary-text tabular-nums" data-design-text-token="mono-lg">0.31</span>
+        </div>
+
+        <!-- Vehicles Detected -->
+        <div class="p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-secondary-text" data-design-text-token="label-md">Vehicles detected</span>
+          <span id="metric-vehicles" class="font-mono text-mono-lg text-primary-text tabular-nums" data-design-text-token="mono-lg">2</span>
+        </div>
+
+        <!-- Frames Analyzed -->
+        <div class="p-gutter-md flex flex-col gap-gutter-xs col-span-2 sm:col-span-1">
+          <span class="font-label text-label-md text-secondary-text" data-design-text-token="label-md">Frames analyzed</span>
+          <span id="metric-frames" class="font-mono text-mono-lg text-primary-text tabular-nums" data-design-text-token="mono-lg">1,080</span>
+        </div>
+      </div>
+
+      
+    </section>
+
+    <!-- Discreet AWS Verification & Report Section -->
+    <section aria-labelledby="aws-report-heading">
+      <!-- COMPONENT: card-action -->
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-lg bg-graphite text-on-graphite border border-border-subtle p-gutter-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            
+            <!-- COMPONENT: badge-status-uncertain -->
+            <span id="aws-verification-badge" data-component-id="badge-status-uncertain" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-status-uncertain-surface text-on-status-uncertain-surface border border-border-subtle">
+              <span id="aws-verification-text" class="font-mono text-mono-sm" data-design-text-token="mono-sm">AWS Verificaton &amp; Report</span>
+            </span>
+          </div>
+          <p id="aws-upload-status" class="font-body text-body-sm text-secondary-text" data-design-text-token="body-sm">
+            Upload status: Awaiting FastAPI backend connection. Verification is confirmed only after S3 checksum and backend sign-off.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <!-- COMPONENT: button-with-icon -->
+          <button id="download-report-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-graphite-elevated text-on-graphite border border-border-subtle hover:border-border-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-blue transition-colors duration-state-change ease-state-change" fdprocessedid="d96q4">
+            <span class="material-symbols-outlined text-headline-md text-ice-blue" aria-hidden="true">download</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Download Report</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+  </main>
+
+  <!-- Minimalist Footer -->
+  <footer class="border-t border-border-subtle mt-auto">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="font-title text-title-md text-primary-text" data-design-text-token="title-md">FogWatch Replay</span>
+        <span class="text-muted-text">·</span>
+        <span class="font-body text-body-sm text-secondary-text" data-design-text-token="body-sm">AWS Winter Hacks 2026</span>
+      </div>
+      <span class="font-mono text-mono-sm text-secondary-text" data-design-text-token="mono-sm">FastAPI · OpenCV · Amazon S3</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const API_CONFIG = {
+        baseUrl: 'http://localhost:8000',
+        healthEndpoint: '/api/health',
+        analyzeEndpoint: '/api/analyze',
+        reportEndpoint: '/api/report'
+      };
+
+      const state = {
+        backendConnected: false,
+        selectedFile: null,
+        isPlaying: false,
+        jobId: null
+      };
+
+      const els = {
+        awsDot: document.getElementById('aws-status-dot'),
+        awsText: document.getElementById('aws-status-text'),
+        heroAnalyzeBtn: document.getElementById('hero-analyze-btn'),
+        dropzone: document.getElementById('dropzone'),
+        fileInput: document.getElementById('video-file-input'),
+        browseBtn: document.getElementById('browse-video-btn'),
+        analyzeBtn: document.getElementById('analyze-btn'),
+        uploadIcon: document.getElementById('upload-icon'),
+        uploadTitle: document.getElementById('upload-title'),
+        uploadSubtitle: document.getElementById('upload-subtitle'),
+        uploadFeedback: document.getElementById('upload-feedback'),
+        feedbackBadge: document.getElementById('feedback-badge'),
+        feedbackText: document.getElementById('feedback-text'),
+        feedbackMeta: document.getElementById('feedback-meta'),
+        stateButtons: document.querySelectorAll('[data-state-btn]'),
+        originalPoster: document.getElementById('original-poster'),
+        originalVideo: document.getElementById('original-video'),
+        originalLabel: document.getElementById('original-overlay-label'),
+        processedPoster: document.getElementById('processed-poster'),
+        processedVideo: document.getElementById('processed-video'),
+        processedLabel: document.getElementById('processed-overlay-label'),
+        playPauseBtn: document.getElementById('play-pause-btn'),
+        playPauseIcon: document.getElementById('play-pause-icon'),
+        playbackTime: document.getElementById('playback-time'),
+        scrubber: document.getElementById('timeline-scrubber'),
+        syncToggle: document.getElementById('sync-playback-toggle'),
+        fullscreenBtn: document.getElementById('fullscreen-btn'),
+        severityScore: document.getElementById('metric-severity-score'),
+        severityBadge: document.getElementById('metric-severity-badge'),
+        severityCategory: document.getElementById('metric-severity-category'),
+        edgeDensity: document.getElementById('metric-edge-density'),
+        vehiclesDetected: document.getElementById('metric-vehicles'),
+        framesAnalyzed: document.getElementById('metric-frames'),
+        awsVerifyBadge: document.getElementById('aws-verification-badge'),
+        awsVerifyText: document.getElementById('aws-verification-text'),
+        awsUploadStatus: document.getElementById('aws-upload-status'),
+        downloadReportBtn: document.getElementById('download-report-btn')
+      };
+
+      const CATEGORY_CLASSES = {
+        LOW: 'bg-status-low-surface text-on-status-low-surface',
+        UNCERTAIN: 'bg-status-uncertain-surface text-on-status-uncertain-surface',
+        MODERATE: 'bg-status-moderate-surface text-on-status-moderate-surface',
+        HIGH: 'bg-status-high-surface text-on-status-high-surface'
+      };
+
+      function setSeverityCategory(category) {
+        const key = CATEGORY_CLASSES[category] ? category : 'UNCERTAIN';
+        els.severityCategory.textContent = key;
+        els.severityBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm border border-border-subtle ' + CATEGORY_CLASSES[key];
+      }
+
+      function setUploadState(mode, fileName) {
+        els.stateButtons.forEach((btn) => {
+          const active = btn.getAttribute('data-state-btn') === mode;
+          btn.className = active
+            ? 'state-pill px-gutter-sm py-gutter-xs rounded-sm font-mono text-mono-sm bg-graphite-elevated text-primary-text border border-border-hover'
+            : 'state-pill px-gutter-sm py-gutter-xs rounded-sm font-mono text-mono-sm bg-graphite text-secondary-text border border-border-subtle hover:text-primary-text';
+        });
+
+        const label = fileName || 'highway_segment_04.mp4';
+        if (mode === 'idle') {
+          els.uploadIcon.textContent = 'video_file';
+          els.uploadIcon.className = 'material-symbols-outlined text-headline-md text-ice-blue';
+          els.uploadTitle.textContent = state.selectedFile ? state.selectedFile.name : 'Drop highway dashcam or traffic footage here';
+          els.uploadSubtitle.textContent = 'Supports MP4, MOV, or WebM. Prototype displays sample replay until FastAPI backend is connected.';
+          els.uploadFeedback.hidden = true;
+        } else if (mode === 'uploading') {
+          els.uploadIcon.textContent = 'cloud_upload';
+          els.uploadIcon.className = 'material-symbols-outlined text-headline-md text-ice-blue';
+          els.uploadTitle.textContent = 'Uploading ' + label;
+          els.uploadSubtitle.textContent = 'Transferring video stream to FastAPI ingestion endpoint.';
+          els.uploadFeedback.hidden = false;
+          els.feedbackBadge.className = 'inline-block w-2 h-2 rounded-full bg-ice-blue';
+          els.feedbackText.textContent = 'Uploading footage...';
+          els.feedbackMeta.textContent = '48%';
+        } else if (mode === 'processing') {
+          els.uploadIcon.textContent = 'motion_photos_on';
+          els.uploadIcon.className = 'material-symbols-outlined text-headline-md text-ice-blue';
+          els.uploadTitle.textContent = 'Analyzing ' + label;
+          els.uploadSubtitle.textContent = 'Computing frame edge density, fog severity index, and vehicle bounding boxes.';
+          els.uploadFeedback.hidden = false;
+          els.feedbackBadge.className = 'inline-block w-2 h-2 rounded-full bg-status-moderate';
+          els.feedbackText.textContent = 'Running computer vision pipeline...';
+          els.feedbackMeta.textContent = 'Frame 640 / 1,080';
+        } else if (mode === 'success') {
+          els.uploadIcon.textContent = 'check_circle';
+          els.uploadIcon.className = 'material-symbols-outlined text-headline-md text-status-low';
+          els.uploadTitle.textContent = 'Analysis complete: ' + label;
+          els.uploadSubtitle.textContent = 'Side-by-side comparison and visibility metrics are ready below.';
+          els.uploadFeedback.hidden = false;
+          els.feedbackBadge.className = 'inline-block w-2 h-2 rounded-full bg-status-low';
+          els.feedbackText.textContent = 'Pipeline completed';
+          els.feedbackMeta.textContent = '100%';
+        } else if (mode === 'error') {
+          els.uploadIcon.textContent = 'error';
+          els.uploadIcon.className = 'material-symbols-outlined text-headline-md text-status-high';
+          els.uploadTitle.textContent = 'Unable to reach FastAPI backend';
+          els.uploadSubtitle.textContent = 'Verify the Python FastAPI server is running on port 8000 and retry analysis.';
+          els.uploadFeedback.hidden = false;
+          els.feedbackBadge.className = 'inline-block w-2 h-2 rounded-full bg-status-high';
+          els.feedbackText.textContent = 'Connection error: backend unavailable';
+          els.feedbackMeta.textContent = 'ERR_CONN';
+        }
+      }
+
+      async function checkBackendHealth() {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 1500);
+          const res = await fetch(API_CONFIG.baseUrl + API_CONFIG.healthEndpoint, { signal: controller.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            state.backendConnected = true;
+            if (els.awsDot) els.awsDot.className = 'inline-block w-2 h-2 rounded-full bg-status-low';
+            if (els.awsText) els.awsText.textContent = 'AWS · Connected';
+          }
+        } catch (_) {
+          state.backendConnected = false;
+          if (els.awsDot) els.awsDot.className = 'inline-block w-2 h-2 rounded-full bg-status-uncertain';
+          if (els.awsText) els.awsText.textContent = 'AWS · Standby';
+        }
+      }
+
+      function handleFileSelection(file) {
+        if (!file) return;
+        state.selectedFile = file;
+        const objectUrl = URL.createObjectURL(file);
+        els.originalVideo.src = objectUrl;
+        els.originalVideo.classList.remove('hidden');
+        els.originalPoster.classList.add('hidden');
+        els.originalLabel.textContent = file.name;
+        setUploadState('idle', file.name);
+      }
+
+      async function runAnalysis() {
+        if (!state.backendConnected) {
+          setUploadState('error', state.selectedFile ? state.selectedFile.name : undefined);
+          return;
+        }
+        if (!state.selectedFile) {
+          els.fileInput.click();
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', state.selectedFile);
+        setUploadState('uploading', state.selectedFile.name);
+
+        try {
+          setUploadState('processing', state.selectedFile.name);
+          const res = await fetch(API_CONFIG.baseUrl + API_CONFIG.analyzeEndpoint, {
+            method: 'POST',
+            body: formData
+          });
+          if (!res.ok) throw new Error('Backend error');
+          const data = await res.json();
+
+          if (data.processed_video_url) {
+            els.processedVideo.src = data.processed_video_url;
+            els.processedVideo.classList.remove('hidden');
+            els.processedPoster.classList.add('hidden');
+            els.processedLabel.textContent = 'Processed Stream · FastAPI';
+          }
+          if (typeof data.fog_severity_score === 'number') {
+            els.severityScore.textContent = data.fog_severity_score.toFixed(2);
+          }
+          if (data.fog_severity_category) {
+            setSeverityCategory(data.fog_severity_category);
+          }
+          if (typeof data.edge_density === 'number') {
+            els.edgeDensity.textContent = data.edge_density.toFixed(2);
+          }
+          if (typeof data.vehicles_detected === 'number') {
+            els.vehiclesDetected.textContent = String(data.vehicles_detected);
+          }
+          if (typeof data.frames_analyzed === 'number') {
+            els.framesAnalyzed.textContent = data.frames_analyzed.toLocaleString();
+          }
+          if (data.aws_verified === true) {
+            els.awsVerifyText.textContent = 'VERIFIED · AWS S3';
+            els.awsVerifyBadge.className = 'inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-status-low-surface text-on-status-low-surface border border-border-subtle';
+            els.awsUploadStatus.textContent = 'Upload status: Confirmed and checksum-verified by AWS S3 backend.';
+            state.jobId = data.job_id || null;
+          }
+          setUploadState('success', state.selectedFile.name);
+        } catch (_) {
+          setUploadState('error', state.selectedFile.name);
+        }
+      }
+
+      els.heroAnalyzeBtn.addEventListener('click', () => {
+        document.getElementById('upload-workspace').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      els.browseBtn.addEventListener('click', () => els.fileInput.click());
+      els.analyzeBtn.addEventListener('click', runAnalysis);
+
+      els.fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleFileSelection(e.target.files[0]);
+        }
+      });
+
+      els.dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        els.dropzone.classList.add('border-ice-blue');
+      });
+
+      els.dropzone.addEventListener('dragleave', () => {
+        els.dropzone.classList.remove('border-ice-blue');
+      });
+
+      els.dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        els.dropzone.classList.remove('border-ice-blue');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFileSelection(e.dataTransfer.files[0]);
+        }
+      });
+
+      els.stateButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setUploadState(btn.getAttribute('data-state-btn'));
+        });
+      });
+
+      const SAMPLE_DURATION_SEC = 45;
+      let playbackTimer = null;
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        const mins = String(Math.floor(s / 60)).padStart(2, '0');
+        const secs = String(s % 60).padStart(2, '0');
+        return mins + ':' + secs;
+      }
+
+      function updateSampleTelemetry(pct) {
+        const currentSec = (pct / 100) * SAMPLE_DURATION_SEC;
+        els.playbackTime.textContent = formatTime(currentSec) + ' / ' + formatTime(SAMPLE_DURATION_SEC);
+        const frame = Math.max(1, Math.round((pct / 100) * 1080));
+        els.framesAnalyzed.textContent = frame.toLocaleString();
+
+        if (pct < 25) {
+          els.severityScore.textContent = '0.28';
+          setSeverityCategory('LOW');
+          els.edgeDensity.textContent = '0.62';
+          els.vehiclesDetected.textContent = '2';
+        } else if (pct < 55) {
+          els.severityScore.textContent = '0.68';
+          setSeverityCategory('MODERATE');
+          els.edgeDensity.textContent = '0.31';
+          els.vehiclesDetected.textContent = '2';
+        } else if (pct < 80) {
+          els.severityScore.textContent = '0.84';
+          setSeverityCategory('HIGH');
+          els.edgeDensity.textContent = '0.19';
+          els.vehiclesDetected.textContent = '1';
+        } else {
+          els.severityScore.textContent = '0.49';
+          setSeverityCategory('UNCERTAIN');
+          els.edgeDensity.textContent = '0.41';
+          els.vehiclesDetected.textContent = '2';
+        }
+      }
+
+      function applyScrub(pct) {
+        if (!els.originalVideo.classList.contains('hidden') && els.originalVideo.duration) {
+          const target = (pct / 100) * els.originalVideo.duration;
+          els.originalVideo.currentTime = target;
+          if (els.syncToggle.checked && !els.processedVideo.classList.contains('hidden')) {
+            els.processedVideo.currentTime = target;
+          }
+          els.playbackTime.textContent = formatTime(target) + ' / ' + formatTime(els.originalVideo.duration);
+        } else {
+          updateSampleTelemetry(pct);
+        }
+      }
+
+      els.scrubber.addEventListener('input', (e) => {
+        applyScrub(Number(e.target.value));
+      });
+
+      els.playPauseBtn.addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        els.playPauseIcon.textContent = state.isPlaying ? 'pause' : 'play_arrow';
+        if (!els.originalVideo.classList.contains('hidden')) {
+          if (state.isPlaying) {
+            els.originalVideo.play().catch(() => {});
+            if (els.syncToggle.checked && !els.processedVideo.classList.contains('hidden')) {
+              els.processedVideo.play().catch(() => {});
+            }
+          } else {
+            els.originalVideo.pause();
+            els.processedVideo.pause();
+          }
+        } else {
+          if (state.isPlaying) {
+            playbackTimer = setInterval(() => {
+              let next = Number(els.scrubber.value) + 2;
+              if (next > 100) next = 0;
+              els.scrubber.value = String(next);
+              applyScrub(next);
+            }, 300);
+          } else if (playbackTimer) {
+            clearInterval(playbackTimer);
+            playbackTimer = null;
+          }
+        }
+      });
+
+      els.fullscreenBtn.addEventListener('click', () => {
+        const target = document.getElementById('analysis');
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else if (target.requestFullscreen) {
+          target.requestFullscreen().catch(() => {});
+        }
+      });
+
+      els.downloadReportBtn.addEventListener('click', () => {
+        if (!state.backendConnected || !state.jobId) {
+          els.awsUploadStatus.textContent = 'Report unavailable in prototype mode. Connect FastAPI backend and complete an analysis job to export a verified AWS report.';
+          return;
+        }
+        window.open(API_CONFIG.baseUrl + API_CONFIG.reportEndpoint + '/' + encodeURIComponent(state.jobId), '_blank', 'noopener');
+      });
+
+      checkBackendHealth();
+    })();
+  </script>
+
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span><span id="PING_IFRAME_FORM_DETECTION" style="display: none;"></span><iframe data-snapdom-internal aria-hidden="true" style="position: absolute; left: -9999px; top: 0px; width: 0px; height: 0px; border: 0px; visibility: hidden; pointer-events: none;"></iframe></body></html>
