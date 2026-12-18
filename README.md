@@ -32,3 +32,13 @@ python enhance.py --input input.mp4 --output output.mp4 --clip-limit 3.5
 - Video 3: 2160x3840, 59.94 FPS, 1012 frames
 
 All three videos were processed successfully.
+
+## Run the Stitch frontend
+
+From the repository root, start a static server:
+
+```bash
+python -m http.server 8080
+```
+
+Open [http://localhost:8080/stitch-source/code.html](http://localhost:8080/stitch-source/code.html). The frontend uses the bundled Stitch images and cinematic hero videos; its API features still require the existing backend.
