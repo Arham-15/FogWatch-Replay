@@ -5,13 +5,21 @@ import sys
 
 from pathlib import Path
 from collections import deque
+from typing import Any
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.fog import estimate_fog, classify_edge_density
 from src.enhancement import enhance_frame
 from src.vehicle_tracker import VehicleTracker
 
 
-def process_video(input_path, output_path):
+def process_video(
+    input_path: str | Path,
+    output_path: str | Path,
+    enhanced_output_path: str | Path | None = None,
+) -> dict[str, Any]:
 
     cap = cv2.VideoCapture(str(input_path))
 
@@ -26,6 +34,9 @@ def process_video(input_path, output_path):
 
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    if width <= 0 or height <= 0:
+        cap.release()
+        raise ValueError("Invalid video dimensions")
 
     Path(output_path).parent.mkdir(
         parents=True, exist_ok=True
@@ -42,11 +53,24 @@ def process_video(input_path, output_path):
         cap.release()
         raise ValueError("Unable to create output video")
 
+    enhanced_writer = None
+    if enhanced_output_path is not None:
+        enhanced_output_path = Path(enhanced_output_path)
+        enhanced_output_path.parent.mkdir(parents=True, exist_ok=True)
+        enhanced_writer = cv2.VideoWriter(
+            str(enhanced_output_path),
+            cv2.VideoWriter_fourcc(*"mp4v"),
+            fps,
+            (width, height)
+        )
+        if not enhanced_writer.isOpened():
+            cap.release()
+            writer.release()
+            raise ValueError("Unable to create enhanced-only output video")
+
     densities = []
     recent = deque(maxlen=5)
     count = 0
-
-    tracker = VehicleTracker()
 
     colors = {
         "LOW": (0, 220, 0),
@@ -56,6 +80,7 @@ def process_video(input_path, output_path):
     }
 
     try:
+        tracker = VehicleTracker()
         while True:
 
             success, frame = cap.read()
@@ -157,6 +182,9 @@ def process_video(input_path, output_path):
                 0.7, (255, 220, 0), 2
             )
 
+            if enhanced_writer is not None:
+                enhanced_writer.write(annotated)
+
             # Combine original and enhanced footage
             combined = np.hstack(
                 (original, annotated)
@@ -179,6 +207,8 @@ def process_video(input_path, output_path):
     finally:
         cap.release()
         writer.release()
+        if enhanced_writer is not None:
+            enhanced_writer.release()
 
     if not densities:
         raise ValueError("No video frames were processed")
