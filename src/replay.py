@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from collections import deque
 from src.fog import estimate_fog, classify_edge_density
+from src.enhancement import enhance_frame
 
 
 def process_video(input_path, output_path):
@@ -27,11 +28,12 @@ def process_video(input_path, output_path):
         parents=True, exist_ok=True
     )
 
+    # Double the width for side-by-side replay
     writer = cv2.VideoWriter(
         str(output_path),
         cv2.VideoWriter_fourcc(*"mp4v"),
         fps,
-        (width, height)
+        (width * 2, height)
     )
 
     if not writer.isOpened():
@@ -43,6 +45,13 @@ def process_video(input_path, output_path):
     recent = deque(maxlen=5)
     count = 0
 
+    colors = {
+        "LOW": (0, 220, 100),
+        "MODERATE": (0, 200, 255),
+        "HIGH": (0, 0, 255),
+        "UNCERTAIN": (180, 180, 180)
+    }
+
     try:
         while True:
             success, frame = cap.read()
@@ -50,6 +59,7 @@ def process_video(input_path, output_path):
             if not success:
                 break
 
+            # Detect fog using original footage
             if count % 30 == 0:
                 result = estimate_fog(frame)
                 density = result["edge_density"]
@@ -64,31 +74,99 @@ def process_video(input_path, output_path):
             level = result["fog_level"]
             score = result["fog_score"]
 
-            colors = {
-                "LOW": (0, 200, 0),
-                "MODERATE": (0, 200, 255),
-                "HIGH": (0, 0, 255),
-                "UNCERTAIN": (180, 180, 180)
-            }
+            # Enhance the original frame
+            enhanced = enhance_frame(frame)
+            original = frame.copy()
 
+            # Dark header on both videos
+            for image in (original, enhanced):
+                overlay = image.copy()
+
+                cv2.rectangle(
+                    overlay,
+                    (0, 0),
+                    (width, 120),
+                    (20, 20, 20),
+                    -1
+                )
+
+                cv2.addWeighted(
+                    overlay, 0.75,
+                    image, 0.25,
+                    0, image
+                )
+
+            # Original video heading
             cv2.putText(
-                frame,
-                f"FogWatch | Detail loss: {score}/100",
-                (20, 40),
+                original,
+                "FOGWATCH | ORIGINAL",
+                (20, 35),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.8, colors[level], 2
+                0.8, (255, 255, 255), 2
+            )
+
+            # Fog score
+            cv2.putText(
+                original,
+                f"Detail loss: {score}/100",
+                (20, 72),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.7, colors[level], 2
+            )
+
+            # Fog level
+            cv2.putText(
+                original,
+                f"Fog level: {level}",
+                (20, 105),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.7, colors[level], 2
+            )
+
+            # Enhanced video heading
+            cv2.putText(
+                enhanced,
+                "FOGWATCH | ENHANCED",
+                (20, 35),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.8, (255, 255, 255), 2
             )
 
             cv2.putText(
-                frame,
-                f"Visibility proxy: {level}",
-                (20, 80),
+                enhanced,
+                "CLAHE Contrast Enhancement",
+                (20, 72),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.8, colors[level], 2
+                0.65, (255, 220, 0), 2
             )
 
-            writer.write(frame)
+            cv2.putText(
+                enhanced,
+                "Visual comparison only",
+                (20, 105),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.6, (200, 200, 200), 1
+            )
+
+            # Combine both frames
+            combined = np.hstack(
+                (original, enhanced)
+            )
+
+            # Centre divider
+            cv2.line(
+                combined,
+                (width, 0),
+                (width, height - 1),
+                (255, 255, 255),
+                2
+            )
+
+            writer.write(combined)
             count += 1
+
+            if count % 100 == 0:
+                print(f"Processed {count} frames")
 
     finally:
         cap.release()
@@ -97,6 +175,7 @@ def process_video(input_path, output_path):
     if not densities:
         raise ValueError("No video frames were processed")
 
+    # Generate summary for AWS reporting
     summary = classify_edge_density(
         float(np.median(densities))
     )
