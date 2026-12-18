@@ -1,3 +1,4 @@
 opencv-python-headless
 numpy
 boto3
+ultralytics==8.4.246
