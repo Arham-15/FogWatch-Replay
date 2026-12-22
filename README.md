@@ -44,18 +44,7 @@ The team recorded these results in one end-to-end test on a foggy road clip.
 
 ## How it works
 
-```mermaid
-flowchart TD
-    A[Uploaded video] --> B[Original frames]
-    B --> C[Canny edge sampling]
-    B --> D[YOLO11n and ByteTrack]
-    B --> E[CLAHE contrast enhancement]
-    D --> F[Annotated replay]
-    E --> F
-    C --> G[JSON report]
-    D --> G
-    G -. Optional .-> H[Amazon S3]
-```
+![Animated Architecture](docs/pipeline.gif)
 
 - **Fog estimation** — Every 30 frames, [the replay pipeline](src/replay.py) samples a fixed region of the distant road. [The estimator](src/fog.py) measures the percentage of pixels that Canny identifies as edges. Fewer visible edges produce a higher fog score.
 - **Vehicle tracking** — [YOLO11n and ByteTrack](src/vehicle_tracker.py) detect and track cars, motorcycles, buses and trucks on the original frames. This keeps the detector input independent of the contrast adjustment.
